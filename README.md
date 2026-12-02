@@ -1,3 +1,52 @@
+# Obsidian Palace — 60 秒内问完全库，并把长笔记收成闪卡
+
+60 秒内，用你自己的 DeepSeek 或 Qwen 钥匙问完整座笔记库的因果，并把一篇长笔记收成可复习的知识图谱闪卡，翻译时保住原来的标题和列表。不用再全局搜索后把几篇笔记复制进网页版大模型。
+
+## 90 秒快速体验
+
+命令都来自本仓库 `package.json`：`npm test` 是 `vitest run`，`npm run build` 是 `node esbuild.config.mjs production`。冷启动时 `npm install` 可能超过 90 秒；装完之后，测试和构建就是这一步能核对的结果。
+
+```bash
+git clone https://github.com/magele758/obsidian-palace.git
+cd obsidian-palace
+npm install
+npm test
+npm run build
+```
+
+桥接尖刀：`obsidian-palace`
+
+构建完成后，把 `main.js`、`manifest.json`、`styles.css` 拷进 `<vault>/.obsidian/plugins/obsidian-ai-translate/`，重启 Obsidian，在设置里启用 Obsidian Palace。
+
+## 诚实对比（/vs）
+
+| 维度 | 本项目 | 常见替代方案 / 旧工作流 |
+| --- | --- | --- |
+| 全库因果问答 | 用你自己的 DeepSeek 或 Qwen 钥匙，先在库里检索再回答 | 全局搜索后把几篇笔记复制进网页版大模型，上下文靠手拼 |
+| 只查一个词 | 检索到的片段仍会发到你填写的接口 | Obsidian 自带搜索完全离线，只对关键词时更快，也更合适 |
+| 安装 | 需要本机 Node.js 18 以上，构建后手动拷贝 | 社区插件市场的一键安装更省事；本仓库文档只提供本地构建后手动拷贝 |
+
+## 不适用边界（When Not to Use）
+
+- 不适合没有接口钥匙、必须全程离线的人。问答和翻译都会把笔记片段发到你填写的兼容接口。
+- 不适合只想在社区插件市场点一下就装完的人。
+- 不适合把它当成行情、下单或交易工具。
+- 不适合还没打开全库检索、却以为默认就能搜完全库的人。全库文本检索默认关闭。
+- Limitations: 代码执行依赖可选的外部沙箱钥匙，不填就不会跑代码。翻译保住标题和列表，不保证每一种自定义排版都原样不变。
+
+## 实机演示与验证
+
+仓库里没有产品界面 GIF。60 秒体验用仓库自带的测试和构建命令复核，再在 Obsidian 里走两条文档里写明的命令。
+
+```bash
+npm test
+npm run build
+```
+
+`npm test` 跑的是 `vitest run`。构建出的三个文件拷进插件目录后，用命令 `Open AI Assistant` 提问，用命令 `Extract Knowledge from Current Document` 把当前长笔记收成闪卡。
+
+---
+
 # Obsidian Palace
 
 [中文文档](./readme_cn.md)
