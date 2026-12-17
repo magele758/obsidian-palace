@@ -18,6 +18,11 @@ import { RelatedNotesView, RELATED_NOTES_VIEW_TYPE } from './related/relatedNote
 import { LLMClient } from './shared/llmClient';
 import { KnowledgeGraph } from './palace/knowledgeGraph';
 import { GraphExtractor } from './palace/graphExtractor';
+import {
+  applyConfirmedQaFlashcards,
+  latestAssistantText,
+  parseQaPairs,
+} from './palace/qaFlashcards';
 import { SkillRegistry } from './skills/skillRegistry';
 import { E2BProvider } from './sandbox/e2bProvider';
 import type { PalaceData, SandboxProvider, ChatSession, AgentTool } from './shared/types';
@@ -234,6 +239,14 @@ export default class ObsidianPalacePlugin extends Plugin {
       name: 'Ask AI about Selection',
       editorCallback: (editor: Editor) => {
         this.askAboutSelection(editor);
+      },
+    });
+
+    this.addCommand({
+      id: 'save-last-qa-as-flashcards',
+      name: 'Save last Q&A as flashcards',
+      callback: () => {
+        void this.saveLastQaAsFlashcards();
       },
     });
   }
@@ -683,6 +696,42 @@ export default class ObsidianPalacePlugin extends Plugin {
       const modal = new ConfirmModal(this.app, title, message, resolve);
       modal.open();
     });
+  }
+
+  /**
+   * Save Q&A pairs from the latest assistant message.
+   * Same confirmation bar as write_note: cancel never touches palaceData.flashcards.
+   * Not an agent tool — the model cannot call this from the chat loop.
+   */
+  async saveLastQaAsFlashcards(): Promise<boolean> {
+    const leaves = this.app.workspace.getLeavesOfType(CHAT_VIEW_TYPE);
+    const view = leaves[0]?.view as ChatView | undefined;
+    const session = (view?.getCurrentSession?.() ?? this.chatSessions[0]) || null;
+    const text = latestAssistantText(session?.messages);
+    const pairs = parseQaPairs(text);
+    if (pairs.length === 0) {
+      new Notice('No Q&A pairs in the latest assistant reply');
+      return false;
+    }
+
+    const confirmed = await this.showConfirmDialog(
+      'Save Q&A as flashcards',
+      `Save ${pairs.length} Q&A pair(s) from the latest assistant reply as flashcards?`
+    );
+    if (!confirmed || !this.palaceData) return false;
+
+    const next = applyConfirmedQaFlashcards(
+      this.palaceData.flashcards,
+      text,
+      true,
+      { sourceFile: session?.docPath, now: Date.now() }
+    );
+    if (next === this.palaceData.flashcards) return false;
+
+    this.palaceData.flashcards = next;
+    await this.savePalaceData();
+    new Notice(`Saved ${pairs.length} flashcard(s)`);
+    return true;
   }
 
   /* ---- Views ---- */

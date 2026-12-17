@@ -12,6 +12,8 @@ import { createPalaceAgent } from './agent/createPalaceAgent';
 import { createPalaceToolRegistry } from './agent/palaceTools';
 import type { LLMMessage, ChatSession, ChatMessage } from './shared/types';
 import { LiveBubble } from './chat/liveBubble';
+import { AGENT_SYSTEM_PROMPT } from './agent/systemPrompt';
+export { AGENT_SYSTEM_PROMPT };
 
 export const CHAT_VIEW_TYPE = 'ai-chat-view';
 
@@ -92,25 +94,6 @@ const QUICK_ACTIONS = [
   { label: '🔍 Deep Analysis', prompt: 'Provide a deep analysis of this document: theme, arguments, structure, and potential improvements.' },
   { label: '🧠 Extract Knowledge', prompt: 'Extract knowledge nodes and relationships from this document for my Memory Palace.' },
 ];
-
-const AGENT_SYSTEM_PROMPT = `You are an AI assistant embedded in Obsidian, a knowledge management tool. You have access to the user's vault (document collection) through tools.
-
-Capabilities:
-- Search, read, and write notes in the vault
-- Traverse the vault link graph (get_note_links, traverse_links, find_orphan_notes, get_related_notes)
-- Execute code in a cloud sandbox (if configured)
-- Answer questions based on document context
-- Extract knowledge and build knowledge graphs
-- Search entire vault with text search (search_vault, search_vault_qa if enabled)
-
-Rules:
-1. Use tools proactively when needed to answer questions or complete tasks.
-2. When a document is selected, base your answers on its content first.
-3. Prefer search_vault or search_vault_qa for vault-wide queries; use graph tools to explore connections.
-4. Use Markdown formatting in responses.
-5. Be concise and accurate.
-6. When citing a vault note, always include its wiki-link, e.g. [[path/to/note]] or the citation field returned by search_vault.
-7. If you need more information, search the vault or ask the user.`;
 
 /* ---- ChatView ---- */
 export class ChatView extends ItemView {
@@ -298,6 +281,15 @@ export class ChatView extends ItemView {
     setIcon(newChatBtn, 'plus');
     newChatBtn.addEventListener('click', () => this.newSession());
 
+    const saveQaBtn = headerActions.createEl('button', {
+      cls: 'ai-chat-icon-btn',
+      attr: { 'aria-label': 'Save last Q&A as flashcards' },
+    });
+    setIcon(saveQaBtn, 'book-plus');
+    saveQaBtn.addEventListener('click', () => {
+      void this.plugin.saveLastQaAsFlashcards();
+    });
+
     const clearBtn = headerActions.createEl('button', {
       cls: 'ai-chat-icon-btn',
       attr: { 'aria-label': 'Clear chat' },
@@ -421,6 +413,10 @@ export class ChatView extends ItemView {
     this.currentSession.title = 'New Chat';
     await this.plugin.updateChatSession(this.currentSession);
     this.render();
+  }
+
+  getCurrentSession(): ChatSession | null {
+    return this.currentSession;
   }
 
   /**

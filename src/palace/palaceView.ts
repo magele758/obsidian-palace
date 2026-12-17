@@ -5,7 +5,7 @@
 import { ItemView, WorkspaceLeaf, setIcon, Notice } from 'obsidian';
 import type ObsidianPalacePlugin from '../main';
 import { KnowledgeGraph } from './knowledgeGraph';
-import { getDueCards, getReviewStats, processReview } from './reviewScheduler';
+import { getDueCards, getReviewStats, openSourceNoteOnReview, processReview } from './reviewScheduler';
 import type { QualityRating } from './reviewScheduler';
 import type { KnowledgeNode, Flashcard, KnowledgeGraphData } from '../shared/types';
 import { Graph2DRenderer } from './graph2d';
@@ -772,7 +772,8 @@ export class PalaceView extends ItemView {
   private async rateCard(quality: QualityRating) {
     if (!this.currentReviewCard || !this.plugin.palaceData) return;
 
-    const updated = processReview(this.currentReviewCard, quality);
+    const reviewed = this.currentReviewCard;
+    const updated = processReview(reviewed, quality);
 
     // Update in palace data
     const idx = this.plugin.palaceData.flashcards.findIndex(c => c.id === updated.id);
@@ -781,6 +782,9 @@ export class PalaceView extends ItemView {
     }
 
     await this.plugin.savePalaceData();
+
+    // Again (quality < 3): open the source note read-only. Never modify the note.
+    await openSourceNoteOnReview(quality, reviewed, this.app.workspace);
 
     // Move to next card
     this.currentReviewCard = null;
