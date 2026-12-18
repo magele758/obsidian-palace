@@ -6,10 +6,10 @@ import { LLMClient } from '../shared/llmClient';
 import type {
   KnowledgeNode,
   KnowledgeEdge,
-  Flashcard,
   LLMMessage,
 } from '../shared/types';
 import type { ExtractionResult } from './types';
+import { toFlashcards } from './qaFlashcards';
 
 const EXTRACTION_PROMPT = `You are a knowledge graph extractor. Analyze the given document and extract:
 
@@ -38,7 +38,8 @@ Output ONLY valid JSON in this exact format:
   "flashcards": [
     {
       "front": "<question>",
-      "back": "<answer>"
+      "back": "<answer>",
+      "nodeId": "<optional id of an extracted node>"
     }
   ]
 }
@@ -47,6 +48,7 @@ Rules:
 - Extract 5-15 nodes depending on document length
 - Create edges only between extracted nodes
 - **Flashcards MUST strictly follow the "Minimum Information Principle"**: Questions must be specific. Answers MUST be extremely concise, ideally 1-2 short sentences or a single concept/term. DO NOT output long paragraphs as answers.
+- Flashcard nodeId is optional. Include it only when it exactly matches an extracted node id.
 - Node IDs must be unique, kebab-case
 - Edge weights: 1.0 = very strong relation, 0.5 = moderate, 0.1 = weak
 - Focus on the most important and memorable knowledge`;
@@ -92,7 +94,7 @@ export class GraphExtractor {
     let parsed: {
       nodes: Array<{ id: string; label: string; type: string; description: string }>;
       edges: Array<{ source: string; target: string; label: string; weight: number }>;
-      flashcards: Array<{ front: string; back: string }>;
+      flashcards: Array<{ front: string; back: string; nodeId?: string }>;
     };
 
     try {
@@ -125,17 +127,14 @@ export class GraphExtractor {
         weight: Math.max(0, Math.min(1, e.weight || 0.5)),
       }));
 
-    const flashcards: Flashcard[] = (parsed.flashcards || []).map(f => ({
-      id: generateId(),
-      front: f.front,
-      back: f.back,
-      sourceFile,
-      createdAt: now,
-      interval: 1,
-      repetitions: 0,
-      easeFactor: 2.5,
-      nextReview: now,
-    }));
+    const flashcards = toFlashcards(
+      (parsed.flashcards || []).map((f) => ({
+        front: f.front,
+        back: f.back,
+        nodeId: typeof f.nodeId === 'string' ? f.nodeId : undefined,
+      })),
+      { sourceFile, nodeIds, now, createId: generateId }
+    );
 
     // Compute embeddings for semantic search (LAION/aella-style)
     if (options?.embedding && nodes.length > 0) {

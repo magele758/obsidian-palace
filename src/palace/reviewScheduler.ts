@@ -93,3 +93,29 @@ export function getReviewStats(cards: Flashcard[]): {
     averageEase: Math.round(avgEase * 100) / 100,
   };
 }
+
+/**
+ * Again / failed recall (quality < 3) with a source note should open that note.
+ * quality >= 3 does not open. This decision never rewrites the note.
+ */
+export function shouldOpenSourceNoteOnReview(
+  quality: number,
+  card: { sourceFile?: string | null }
+): boolean {
+  return quality < 3 && typeof card.sourceFile === 'string' && card.sourceFile.length > 0;
+}
+
+/**
+ * Read-only open of the source note. Never calls vault.modify or appends to the note.
+ * `newLeaf` matches the existing Palace openLinkText calls so the review view stays put.
+ */
+export async function openSourceNoteOnReview(
+  quality: number,
+  card: { sourceFile?: string | null },
+  workspace: {
+    openLinkText: (linktext: string, sourcePath: string, newLeaf?: boolean) => void | Promise<void>;
+  }
+): Promise<void> {
+  if (!shouldOpenSourceNoteOnReview(quality, card) || !card.sourceFile) return;
+  await workspace.openLinkText(card.sourceFile, '', true);
+}
